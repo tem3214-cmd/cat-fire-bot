@@ -1,0 +1,563 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Cat Fire - Earn Money</title>
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Font Awesome Icons -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+    <!-- Google Fonts: Inter -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    <!-- Telegram Web App SDK -->
+    <script src="https://telegram.org/js/telegram-web-app.js"></script>
+    <!-- Monetag SDK -->
+    <script src='//libtl.com/sdk.js' data-zone='9937367' data-sdk='show_9937367'></script>
+
+    <style>
+        body {
+            font-family: 'Inter', sans-serif;
+            background-color: #1a1a1a;
+            color: #f0f0f0;
+        }
+        .main-container {
+            max-width: 480px;
+            margin: 0 auto;
+            background-color: #242424;
+            min-height: 100vh;
+        }
+        .nav-btn {
+            transition: all 0.3s ease;
+        }
+        .nav-btn.active {
+            color: #f59e0b; /* Amber 500 */
+        }
+        .btn-primary {
+            background-color: #f59e0b;
+            color: #1a1a1a;
+            font-weight: 600;
+            border-radius: 8px;
+            padding: 10px 15px;
+            transition: background-color 0.3s ease;
+        }
+        .btn-primary:hover {
+            background-color: #fbbf24; /* Amber 400 */
+        }
+        .card {
+            background-color: #333333;
+            border-radius: 12px;
+            padding: 16px;
+        }
+        /* Spinner wheel styles */
+        #wheel {
+            width: 250px;
+            height: 250px;
+            border-radius: 50%;
+            position: relative;
+            overflow: hidden;
+            border: 8px solid #4a4a4a;
+            transition: transform 5s cubic-bezier(0.25, 0.1, 0.25, 1);
+        }
+        .wheel-slice {
+            position: absolute;
+            width: 50%;
+            height: 50%;
+            transform-origin: 100% 100%;
+            clip-path: polygon(0 0, 100% 0, 100% 100%);
+        }
+        .wheel-slice .text {
+            position: absolute;
+            left: -80%;
+            top: 45%;
+            width: 100%;
+            transform: rotate(-45deg);
+            text-align: center;
+            color: white;
+            font-weight: bold;
+        }
+        #spin-btn::before {
+            content: '';
+            position: absolute;
+            top: -20px;
+            left: 50%;
+            transform: translateX(-50%);
+            border-left: 15px solid transparent;
+            border-right: 15px solid transparent;
+            border-top: 20px solid #f59e0b;
+        }
+        /* Hide scrollbar */
+        .no-scrollbar::-webkit-scrollbar { display: none; }
+        .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
+    </style>
+</head>
+<body class="no-scrollbar">
+    <div id="vpn-blocker" class="fixed inset-0 bg-black bg-opacity-80 flex flex-col items-center justify-center z-50 hidden">
+        <div class="bg-red-500 text-white p-8 rounded-lg text-center shadow-lg">
+            <h2 class="text-3xl font-bold mb-4"><i class="fas fa-exclamation-triangle mr-2"></i> VPN Detected!</h2>
+            <p class="text-lg">Please disable your VPN to continue using this app.</p>
+        </div>
+    </div>
+
+    <div class="main-container">
+        <main id="main-content" class="pb-20">
+            <!-- All pages will be rendered here -->
+        </main>
+
+        <nav class="fixed bottom-0 left-0 right-0 max-w-480px mx-auto bg-gray-800 border-t border-gray-700 flex justify-around p-2">
+            <button onclick="navigate('home')" id="nav-home" class="nav-btn active flex flex-col items-center text-gray-400">
+                <i class="fas fa-home text-xl"></i>
+                <span class="text-xs">Home</span>
+            </button>
+            <button onclick="navigate('withdraw')" id="nav-withdraw" class="nav-btn flex flex-col items-center text-gray-400">
+                <i class="fas fa-wallet text-xl"></i>
+                <span class="text-xs">Withdraw</span>
+            </button>
+            <button onclick="navigate('refer')" id="nav-refer" class="nav-btn flex flex-col items-center text-gray-400">
+                <i class="fas fa-user-friends text-xl"></i>
+                <span class="text-xs">Refer</span>
+            </button>
+            <button onclick="navigate('profile')" id="nav-profile" class="nav-btn flex flex-col items-center text-gray-400">
+                <i class="fas fa-user-circle text-xl"></i>
+                <span class="text-xs">Profile</span>
+            </button>
+        </nav>
+    </div>
+
+    <!-- Modal Template -->
+    <div id="modal-container" class="fixed inset-0 bg-black bg-opacity-70 flex items-center justify-center z-40 hidden">
+        <div class="card w-11/12 max-w-sm text-center">
+            <h3 id="modal-title" class="text-xl font-bold mb-4">Welcome!</h3>
+            <p id="modal-body" class="mb-6">Welcome to Cat Fire! Start earning now.</p>
+            <div id="modal-footer">
+                 <button onclick="closeModal()" class="btn-primary w-full">Close</button>
+            </div>
+        </div>
+    </div>
+
+
+    <!-- Firebase SDK -->
+    <script type="module">
+        import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
+        import { getFirestore, doc, setDoc, getDoc, collection, addDoc, serverTimestamp, query, where, getDocs, onSnapshot, updateDoc } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
+        import { getAuth, signInAnonymously } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
+        
+        // --- YOUR FIREBASE CONFIG ---
+        const firebaseConfig = {
+            apiKey: "AIzaSyA7vbuDVd49qNePXsNCJrsMVmj-LCSH3R8",
+            authDomain: "cat-fire-bot.firebaseapp.com",
+            projectId: "cat-fire-bot",
+            storageBucket: "cat-fire-bot.firebasestorage.app",
+            messagingSenderId: "320717959791",
+            appId: "1:320717959791:web:8a6d191972cf263a7d939a"
+        };
+        
+        // --- INITIALIZE APP ---
+        const app = initializeApp(firebaseConfig);
+        const db = getFirestore(app);
+        const auth = getAuth(app);
+        
+        let tg = window.Telegram.WebApp;
+        tg.expand();
+        
+        let userData = {};
+        let adminSettings = {};
+        let tgUser = tg.initDataUnsafe?.user;
+        let userId = tgUser?.id;
+
+        // --- CORE APP LOGIC ---
+        window.onload = async () => {
+            if (!userId) {
+                document.body.innerHTML = `<div class="h-screen flex items-center justify-center text-red-500 text-center p-4">Error: Could not authenticate Telegram user. Please open this app through Telegram.</div>`;
+                return;
+            }
+
+            // Check for VPN
+            detectVPN();
+
+            // Authenticate with Firebase
+            await signInAnonymously(auth);
+
+            const userRef = doc(db, "users", userId.toString());
+            let userDoc = await getDoc(userRef);
+            const referrerId = tg.initDataUnsafe?.start_param;
+
+            if (!userDoc.exists()) {
+                // New user registration
+                const newUser = {
+                    telegramId: userId,
+                    username: tgUser.username || '',
+                    firstName: tgUser.first_name,
+                    lastName: tgUser.last_name || '',
+                    balance: 0,
+                    totalTaskIncome: 0,
+                    totalGameIncome: 0,
+                    totalReferralIncome: 0,
+                    referrals: 0,
+                    referredBy: referrerId || null,
+                    createdAt: serverTimestamp(),
+                    lastLogin: serverTimestamp(),
+                    lastLoginBonusClaimed: null,
+                    dailyTasks: {
+                        monetagAdsWatched: 0,
+                        directLinksVisited: [],
+                        youtubeVideosWatched: []
+                    },
+                    oneTimeTasks: {
+                        telegramJoined: false,
+                        youtubeSubscribed: false,
+                    },
+                    isBlocked: false,
+                };
+                
+                // Referral logic for new user
+                if (referrerId) {
+                    const referrerRef = doc(db, "users", referrerId);
+                    const referrerDoc = await getDoc(referrerRef);
+                    if(referrerDoc.exists()) {
+                        const settings = await getAdminSettings();
+                        const referralBonus = settings.referral?.referrerBonus || 2.66;
+                        const referredBonus = settings.referral?.referredBonus || 2.00;
+
+                        newUser.balance += referredBonus; // Bonus for new user
+                        await updateDoc(referrerRef, {
+                            balance: (referrerDoc.data().balance || 0) + referralBonus,
+                            referrals: (referrerDoc.data().referrals || 0) + 1,
+                            totalReferralIncome: (referrerDoc.data().totalReferralIncome || 0) + referralBonus,
+                        });
+                        
+                        // NOTE: You would need a server-side component (like a Cloud Function) to send a message back to the referrer via the bot.
+                        // This client-side code can't do that.
+                    }
+                }
+                
+                await setDoc(userRef, newUser);
+            } else {
+                await updateDoc(userRef, { lastLogin: serverTimestamp() });
+            }
+
+            // Listen for realtime updates on user data
+            onSnapshot(userRef, (doc) => {
+                userData = { id: doc.id, ...doc.data() };
+                updateUI();
+            });
+            
+            // Fetch admin settings once
+            adminSettings = await getAdminSettings();
+            
+            // Initial navigation and welcome
+            navigate('home');
+            showModal('Welcome!', `Hello, ${tgUser.first_name}! Welcome to Cat Fire. Ready to earn?`);
+        };
+        
+        async function getAdminSettings() {
+            const settingsRef = doc(db, "admin", "settings");
+            const docSnap = await getDoc(settingsRef);
+            return docSnap.exists() ? docSnap.data() : {};
+        }
+        
+        function updateUI() {
+            // This function is called whenever userData changes to keep the UI fresh
+            if(userData.isBlocked) {
+                 document.body.innerHTML = `<div class="h-screen flex items-center justify-center text-red-500 text-center p-4">Your account has been blocked.</div>`;
+                 return;
+            }
+            const currentPage = document.querySelector('[data-page]')?.dataset.page;
+            if(currentPage) {
+                 renderPage(currentPage);
+            }
+        }
+        
+        // --- NAVIGATION ---
+        const pages = {
+            home: `
+                <div data-page="home" class="p-4 space-y-6">
+                    <!-- Balance Card -->
+                    <div class="card text-center">
+                        <p class="text-gray-400 text-sm">Your Balance</p>
+                        <h2 class="text-4xl font-bold text-amber-400">$${parseFloat(userData.balance || 0).toFixed(4)}</h2>
+                        <button onclick="navigate('withdraw')" class="mt-4 btn-primary w-full">Withdraw</button>
+                    </div>
+
+                    <!-- Spin Game -->
+                    <div class="card">
+                        <h3 class="font-bold text-lg mb-4 text-center">Spin & Win</h3>
+                        <div class="relative flex flex-col items-center">
+                            <div id="wheel">
+                                <!-- Slices will be dynamically generated here -->
+                            </div>
+                            <button id="spin-btn" onclick="spinWheel()" class="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 bg-white text-black w-16 h-16 rounded-full font-bold text-lg border-4 border-gray-300">SPIN</button>
+                        </div>
+                    </div>
+
+                    <!-- Daily Tasks -->
+                    <div class="card space-y-4">
+                        <h3 class="font-bold text-lg text-center">Daily Tasks</h3>
+                        <!-- Monetag Task -->
+                        <div>
+                            <button class="w-full text-left p-4 bg-gray-700 rounded-lg flex items-center justify-between">
+                                <div>
+                                    <p class="font-semibold"><i class="fas fa-video mr-2 text-purple-400"></i>Watch Ad</p>
+                                    <small class="text-gray-400">Watch an ad to earn.</small>
+                                </div>
+                                <span class="font-bold text-green-400">+$${adminSettings.tasks?.monetag?.reward || '0.05'}</span>
+                            </button>
+                        </div>
+                         <!-- More tasks here -->
+                    </div>
+                    
+                    <!-- One Time Tasks -->
+                    <div class="card space-y-4">
+                        <h3 class="font-bold text-lg text-center">One-Time Bonus</h3>
+                        <!-- Telegram Join -->
+                         <div>
+                            <button class="w-full text-left p-4 bg-gray-700 rounded-lg flex items-center justify-between">
+                                <div>
+                                    <p class="font-semibold"><i class="fab fa-telegram-plane mr-2 text-blue-400"></i>Join Telegram</p>
+                                    <small class="text-gray-400">Join our channel for a bonus.</small>
+                                </div>
+                                <span class="font-bold text-green-400">+$${adminSettings.tasks?.oneTime?.telegram?.reward || '0.10'}</span>
+                            </button>
+                        </div>
+                         <!-- YouTube Subscribe -->
+                         <div>
+                            <button class="w-full text-left p-4 bg-gray-700 rounded-lg flex items-center justify-between">
+                                <div>
+                                    <p class="font-semibold"><i class="fab fa-youtube mr-2 text-red-500"></i>Subscribe on YouTube</p>
+                                    <small class="text-gray-400">Subscribe to our channel.</small>
+                                </div>
+                                <span class="font-bold text-green-400">+$${adminSettings.tasks?.oneTime?.youtube?.reward || '0.10'}</span>
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            `,
+            withdraw: `
+                <div data-page="withdraw" class="p-4 space-y-6">
+                    <h2 class="text-2xl font-bold text-center">Withdraw Funds</h2>
+                    <div class="card">
+                         <p class="text-sm text-yellow-400 bg-yellow-900/50 p-3 rounded-lg">
+                            <strong>Notice:</strong> Minimum withdrawal is $${adminSettings.withdraw?.min || '10'}. Withdrawals are processed within 24-48 hours.
+                         </p>
+                    </div>
+                    <div class="card">
+                        <form id="withdraw-form" class="space-y-4">
+                             <div>
+                                <label for="amount" class="block text-sm font-medium text-gray-300">Amount (USD)</label>
+                                <input type="number" id="amount" name="amount" class="mt-1 w-full bg-gray-700 border border-gray-600 rounded-md p-2 focus:ring-amber-500 focus:border-amber-500" placeholder="e.g., 10" required>
+                             </div>
+                             <div>
+                                <label for="wallet" class="block text-sm font-medium text-gray-300">Select Wallet</label>
+                                <select id="wallet" name="wallet" class="mt-1 w-full bg-gray-700 border border-gray-600 rounded-md p-2 focus:ring-amber-500 focus:border-amber-500">
+                                     ${(adminSettings.withdraw?.methods || ['PayPal', 'Payoneer']).map(w => `<option>${w}</option>`).join('')}
+                                </select>
+                             </div>
+                             <div>
+                                <label for="mobile" class="block text-sm font-medium text-gray-300">Your Mobile Number</label>
+                                <input type="tel" id="mobile" name="mobile" class="mt-1 w-full bg-gray-700 border border-gray-600 rounded-md p-2 focus:ring-amber-500 focus:border-amber-500" placeholder="+123456789" required>
+                             </div>
+                             <div>
+                                <label for="wallet-id" class="block text-sm font-medium text-gray-300">Wallet ID / Number</label>
+                                <input type="text" id="wallet-id" name="wallet-id" class="mt-1 w-full bg-gray-700 border border-gray-600 rounded-md p-2 focus:ring-amber-500 focus:border-amber-500" placeholder="your-paypal@email.com" required>
+                             </div>
+                             <button type="submit" class="btn-primary w-full">Request Withdraw</button>
+                        </form>
+                    </div>
+
+                    <div class="card">
+                         <h3 class="font-bold text-lg mb-4">Withdrawal History</h3>
+                         <div id="history-container" class="space-y-2">
+                            <p class="text-gray-400">No history found.</p>
+                         </div>
+                    </div>
+                    <div class="card">
+                         <h3 class="font-bold text-lg mb-4">Top Withdrawals</h3>
+                         <div id="top-withdrawals" class="space-y-2">
+                             ${(adminSettings.topWithdrawals || [{name: 'User1', amount: 50}]).map(w => `
+                                <div class="flex justify-between items-center bg-gray-700 p-2 rounded-md">
+                                    <span><i class="fas fa-medal text-yellow-400 mr-2"></i>${w.name}</span>
+                                    <span class="font-bold text-green-400">$${w.amount}</span>
+                                </div>
+                             `).join('')}
+                         </div>
+                    </div>
+                </div>
+            `,
+            refer: `
+                <div data-page="refer" class="p-4 space-y-6 text-center">
+                    <h2 class="text-2xl font-bold">Refer & Earn</h2>
+                    <div class="card">
+                        <i class="fas fa-gift text-5xl text-amber-400 mx-auto mb-4"></i>
+                        <p class="text-gray-300">
+                            Invite your friends to Cat Fire and earn $${adminSettings.referral?.referrerBonus || '2.66'} for each friend who joins! Your friend will also get a welcome bonus of $${adminSettings.referral?.referredBonus || '2.00'}.
+                        </p>
+                    </div>
+
+                     <div class="card">
+                        <h3 class="font-bold text-lg mb-2">Your Referral Link</h3>
+                        <div class="flex items-center bg-gray-800 p-2 rounded-lg border border-gray-600">
+                           <input id="referral-link" type="text" readonly value="https://t.me/CatFire_Bot/app?startapp=${userId}" class="bg-transparent w-full text-gray-300 text-sm focus:outline-none">
+                           <button onclick="copyLink()" class="ml-2 px-3 py-1 bg-amber-500 text-black rounded-md text-sm font-semibold">COPY</button>
+                        </div>
+                        <button onclick="shareLink()" class="btn-primary w-full mt-4">
+                            <i class="fas fa-share-alt mr-2"></i>Share Link
+                        </button>
+                    </div>
+
+                     <div class="card flex justify-around">
+                        <div>
+                            <p class="text-gray-400">Your Referrals</p>
+                            <p class="text-2xl font-bold">${userData.referrals || 0}</p>
+                        </div>
+                        <div>
+                            <p class="text-gray-400">Referral Earnings</p>
+                            <p class="text-2xl font-bold text-green-400">$${parseFloat(userData.totalReferralIncome || 0).toFixed(2)}</p>
+                        </div>
+                    </div>
+                </div>
+            `,
+            profile: `
+                <div data-page="profile" class="p-4 space-y-6">
+                    <h2 class="text-2xl font-bold text-center">My Profile</h2>
+                    <div class="card flex items-center space-x-4">
+                        <i class="fas fa-user-circle text-6xl text-gray-400"></i>
+                        <div>
+                            <h3 class="font-bold text-xl">${tgUser?.first_name || 'User'} ${tgUser?.last_name || ''}</h3>
+                            <p class="text-sm text-gray-400">@${tgUser?.username || 'no_username'}</p>
+                            <p class="text-xs text-gray-500 mt-1">ID: ${userId}</p>
+                        </div>
+                    </div>
+
+                    <div class="card">
+                        <h3 class="font-bold text-lg mb-4">Income Dashboard</h3>
+                        <div class="space-y-3">
+                            <div class="flex justify-between"><span>Total Balance:</span> <span class="font-bold text-amber-400">$${parseFloat(userData.balance || 0).toFixed(4)}</span></div>
+                            <div class="flex justify-between"><span>Task Income:</span> <span class="font-bold text-green-400">$${parseFloat(userData.totalTaskIncome || 0).toFixed(4)}</span></div>
+                            <div class="flex justify-between"><span>Game Income:</span> <span class="font-bold text-green-400">$${parseFloat(userData.totalGameIncome || 0).toFixed(4)}</span></div>
+                            <div class="flex justify-between"><span>Referral Income:</span> <span class="font-bold text-green-400">$${parseFloat(userData.totalReferralIncome || 0).toFixed(4)}</span></div>
+                        </div>
+                    </div>
+                </div>
+            `,
+        };
+        
+        function renderPage(pageName) {
+            if (pages[pageName]) {
+                document.getElementById('main-content').innerHTML = pages[pageName];
+                if(pageName === 'home') {
+                    setupSpinWheel();
+                }
+            }
+        }
+        
+        window.navigate = (pageName) => {
+            renderPage(pageName);
+            // Update active button
+            document.querySelectorAll('.nav-btn').forEach(btn => btn.classList.remove('active'));
+            document.getElementById(`nav-${pageName}`).classList.add('active');
+        };
+        
+        // --- MODAL ---
+        window.showModal = (title, body, footer) => {
+             document.getElementById('modal-title').innerText = title;
+             document.getElementById('modal-body').innerHTML = body;
+             if(footer) document.getElementById('modal-footer').innerHTML = footer;
+             else document.getElementById('modal-footer').innerHTML = `<button onclick="closeModal()" class="btn-primary w-full">Close</button>`;
+             document.getElementById('modal-container').classList.remove('hidden');
+        }
+        window.closeModal = () => {
+             document.getElementById('modal-container').classList.add('hidden');
+        }
+        
+        // --- VPN DETECTION ---
+        function detectVPN() {
+            // NOTE: Client-side VPN detection is not reliable. 
+            // This is a placeholder for a basic check. A robust solution requires a server-side API.
+            fetch('https://ipapi.co/json/')
+                .then(response => response.json())
+                .then(data => {
+                    // A very basic check. Some VPNs might be identified in ASN or company name.
+                    const suspiciousKeywords = ['vpn', 'proxy', 'hosting', 'datacenter'];
+                    const org = data.org.toLowerCase();
+                    if(suspiciousKeywords.some(keyword => org.includes(keyword))) {
+                       document.getElementById('vpn-blocker').classList.remove('hidden');
+                    }
+                })
+                .catch(error => console.warn('Could not check IP info for VPN.'));
+        }
+
+        // --- REFERRAL FUNCTIONS ---
+        window.copyLink = () => {
+            const link = document.getElementById('referral-link');
+            link.select();
+            document.execCommand('copy');
+            tg.HapticFeedback.notificationOccurred('success');
+            showModal('Copied!', 'Referral link copied to clipboard.');
+        };
+
+        window.shareLink = () => {
+            const link = document.getElementById('referral-link').value;
+            tg.openTelegramLink(`https://t.me/share/url?url=${encodeURIComponent(link)}&text=${encodeURIComponent('Join me on Cat Fire and earn money!')}`);
+        };
+        
+        // --- SPIN WHEEL ---
+        let isSpinning = false;
+        const wheelValues = adminSettings.spinWheel?.values || [1, 2, 5, 10, 100, 0.5, 0.1, 0];
+        const colors = ['#f44336', '#e91e63', '#9c27b0', '#673ab7', '#3f51b5', '#2196f3', '#00bcd4', '#009688'];
+
+        function setupSpinWheel() {
+            const wheel = document.getElementById('wheel');
+            if(!wheel) return;
+            const sliceCount = wheelValues.length;
+            const sliceAngle = 360 / sliceCount;
+            wheel.innerHTML = wheelValues.map((value, i) => {
+                const angle = sliceAngle * i;
+                return `
+                    <div class="wheel-slice" style="transform: rotate(${angle}deg); background-color: ${colors[i % colors.length]};">
+                        <span class="text" style="transform: rotate(${sliceAngle/2}deg) translate(-50%, -50%); top:50%; left:25%; position:absolute;">$${value}</span>
+                    </div>
+                `;
+            }).join('');
+        }
+        
+        window.spinWheel = async () => {
+            if(isSpinning) return;
+            isSpinning = true;
+            document.getElementById('spin-btn').disabled = true;
+
+            const wheel = document.getElementById('wheel');
+            const sliceCount = wheelValues.length;
+            const sliceAngle = 360 / sliceCount;
+            
+            // This would be server-authoritative in a real secure app
+            const resultIndex = Math.floor(Math.random() * sliceCount);
+            const reward = wheelValues[resultIndex];
+            
+            const totalRotations = 5 * 360;
+            const resultAngle = (resultIndex * sliceAngle) + (sliceAngle / 2);
+            const finalAngle = totalRotations - resultAngle;
+
+            wheel.style.transform = `rotate(${finalAngle}deg)`;
+            
+            setTimeout(async () => {
+                isSpinning = false;
+                document.getElementById('spin-btn').disabled = false;
+                tg.HapticFeedback.notificationOccurred('success');
+                showModal('Congratulations!', `You won $${reward}!`);
+                
+                // Update balance in Firestore
+                const userRef = doc(db, "users", userId.toString());
+                await updateDoc(userRef, {
+                    balance: (userData.balance || 0) + reward,
+                    totalGameIncome: (userData.totalGameIncome || 0) + reward,
+                });
+
+            }, 5500); // 500ms after animation ends
+        }
+
+    </script>
+</body>
+</html>
+
